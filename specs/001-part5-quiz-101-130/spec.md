@@ -19,13 +19,15 @@
 - Apply `overscroll-behavior-y: contain` to reduce accidental mobile swipe-to-reload gestures.
 - When the page reloads or reopens, automatically restore all previously selected answers and grading state, notifying the user with a non-intrusive status badge (`Đã khôi phục câu trả lời đã lưu`).
 
-### US3 (P1): Post-Submission Grading Without Revealing Correct Answers
-- When the user finishes and taps **Nộp bài & Chấm điểm** (with confirmation if any questions are still unanswered):
+### US3 (P1): Per-Question Check & Post-Submission Grading Without Revealing Correct Answers
+- **Per-Question Check (`Kiểm tra câu này`)**:
+  - Every question card (`101`–`130`) includes an inline **Kiểm tra đáp án** button once an option `(A)`–`(D)` is selected.
+  - Tapping **Kiểm tra đáp án** grades that specific question immediately (`✓ Đúng` in green or `✕ Sai` in red on the user's selected choice) **without revealing the correct answer**, persists the checked state to `localStorage`, updates the Question Navigator grid cell (`✓` / `✕`), and provides a **Chọn lại** button if the answer is wrong.
+- **Full Test Submission (`Hoàn tất & Chấm điểm`)**:
   - Display a clear summary banner with **total correct count** (`X / 30 câu đúng`), wrong count, unanswered count, and accuracy percentage.
-  - Mark every question card clearly as **Đúng** (green badge; user's selected option highlighted green) or **Sai** / **Chưa trả lời** (red/amber badge; user's selected wrong option highlighted red).
-  - **Never display or highlight the true correct answer** on wrong or unanswered questions.
+  - Mark every question card clearly as **Đúng** or **Sai** / **Chưa trả lời** while **never displaying or highlighting the true correct answer**.
   - Encode answer verification with a salted hash in JavaScript so correct answers are not readable in plain text either.
-  - Provide filter pills (`Tất cả`, `Câu sai`, `Câu đúng`) and retry controls (`Làm lại các câu sai` to re-attempt missed questions, or `Làm lại từ đầu` behind a confirmation modal).
+  - Provide filter pills (`Tất cả`, `Câu sai`, `Câu đúng`) and retry controls (`Làm lại các câu sai` or `Làm lại từ đầu` behind a confirmation modal).
 
 ### US4 (P1): Deploy as a Live GitHub Pages Site
 - Initialize Git repository, push to a dedicated public GitHub repository, enable GitHub Pages, and verify HTTP 200 live accessibility.

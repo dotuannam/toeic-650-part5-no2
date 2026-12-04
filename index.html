@@ -758,6 +758,126 @@
       cursor: default;
     }
 
+    /* Per-Question Check Footer */
+    .q-footer {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+    }
+
+    .q-check-msg {
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .q-check-msg.ready {
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .q-check-msg.msg-correct {
+      color: #065F46;
+      font-weight: 700;
+    }
+
+    .q-check-msg.msg-wrong {
+      color: #991B1B;
+      font-weight: 700;
+    }
+
+    .btn-check-one {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: var(--navy);
+      color: #FFFFFF;
+      transition: all 0.14s ease;
+    }
+
+    .btn-check-one:active:not(:disabled) {
+      transform: scale(0.98);
+      background: var(--navy-soft);
+    }
+
+    .btn-check-one:disabled {
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      cursor: not-allowed;
+    }
+
+    .btn-recheck-one {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      background: #FFFFFF;
+      color: var(--navy);
+      border: 1.5px solid var(--border-strong);
+      transition: all 0.14s ease;
+    }
+
+    .btn-recheck-one:active {
+      background: var(--surface-muted);
+      transform: scale(0.98);
+    }
+
+    /* Live Per-Question Checked Strip */
+    .live-check-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-sm);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .live-check-bar.visible {
+      display: flex;
+    }
+
+    .live-check-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-stat {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .mini-stat.ok {
+      background: var(--correct-soft);
+      color: #065F46;
+      border: 1px solid var(--correct-border);
+    }
+
+    .mini-stat.err {
+      background: var(--wrong-soft);
+      color: #991B1B;
+      border: 1px solid var(--wrong-border);
+    }
+
     .empty-filter-state {
       display: none;
       background: var(--surface);
@@ -1067,9 +1187,19 @@
       <div class="directions-body">
         <p><strong>Directions:</strong> A word or phrase is missing in each of the sentences below. Four answer choices are given below each sentence. Select the best answer to complete the sentence. Then mark the letter (A), (B), (C), or (D).</p>
         <p>• Bài làm được <strong>tự động lưu cục bộ</strong> ngay khi bạn chạm chọn đáp án — không lo mất dữ liệu khi tải lại trang.<br>
-           • Sau khi nộp bài, hệ thống sẽ báo rõ <strong>tổng số câu đúng</strong> và từng câu <strong>Đúng / Sai</strong> nhưng <strong>ẩn đáp án đúng</strong> để bạn tự rèn luyện.</p>
+           • Bạn có thể bấm <strong>Kiểm tra đáp án</strong> ở từng câu để biết ngay Đúng / Sai, hoặc làm hết rồi bấm <strong>Hoàn tất &amp; Chấm điểm</strong>.<br>
+           • Hệ thống báo rõ <strong>tổng số câu đúng</strong> và từng câu <strong>Đúng / Sai</strong> nhưng <strong>ẩn đáp án đúng</strong> để bạn tự rèn luyện.</p>
       </div>
     </section>
+
+    <!-- Live Checked Counter (when checking individual questions before full submit) -->
+    <div class="live-check-bar" id="live-check-bar" aria-live="polite">
+      <span id="live-check-title">Đã kiểm tra từng câu: 0/30</span>
+      <div class="live-check-badges">
+        <span class="mini-stat ok" id="live-check-ok">✓ Đúng: 0</span>
+        <span class="mini-stat err" id="live-check-err">✕ Sai: 0</span>
+      </div>
+    </div>
 
     <!-- Post-Submission Result Summary -->
     <section class="result-panel" id="result-panel" aria-live="polite">
@@ -1347,6 +1477,7 @@
 
       var state = {
         answers: {},
+        checked: {},
         lockedCorrect: {},
         submitted: false,
         filter: 'all',
@@ -1362,6 +1493,10 @@
       var autosaveIndicator = document.getElementById('autosave-indicator');
       var restoreBanner = document.getElementById('restore-banner');
       var restoreBannerText = document.getElementById('restore-banner-text');
+      var liveCheckBar = document.getElementById('live-check-bar');
+      var liveCheckTitle = document.getElementById('live-check-title');
+      var liveCheckOk = document.getElementById('live-check-ok');
+      var liveCheckErr = document.getElementById('live-check-err');
       var resultPanel = document.getElementById('result-panel');
       var primaryActionBtn = document.getElementById('primary-action-btn');
       var emptyFilterState = document.getElementById('empty-filter-state');
@@ -1373,10 +1508,15 @@
 
       var saveFeedbackTimer = null;
 
+      function isQuestionGraded(qId) {
+        return Boolean(state.submitted || state.checked[qId] || state.lockedCorrect[qId]);
+      }
+
       function saveState(showPulse) {
         try {
           var payload = {
             answers: state.answers,
+            checked: state.checked,
             lockedCorrect: state.lockedCorrect,
             submitted: state.submitted,
             filter: state.filter,
@@ -1415,16 +1555,27 @@
             });
           }
 
+          var validChecked = {};
+          if (parsed.checked && typeof parsed.checked === 'object') {
+            QUESTIONS.forEach(function (q) {
+              if ((parsed.checked[q.id] || parsed.checked[String(q.id)]) && validAnswers[q.id]) {
+                validChecked[q.id] = true;
+              }
+            });
+          }
+
           var validLocked = {};
           if (parsed.lockedCorrect && typeof parsed.lockedCorrect === 'object') {
             QUESTIONS.forEach(function (q) {
-              if (parsed.lockedCorrect[q.id] && isChoiceCorrect(q.id, validAnswers[q.id])) {
+              if ((parsed.lockedCorrect[q.id] || parsed.lockedCorrect[String(q.id)]) && isChoiceCorrect(q.id, validAnswers[q.id])) {
                 validLocked[q.id] = true;
+                validChecked[q.id] = true;
               }
             });
           }
 
           state.answers = validAnswers;
+          state.checked = validChecked;
           state.lockedCorrect = validLocked;
           state.submitted = Boolean(parsed.submitted);
           state.filter = ['all', 'wrong', 'correct'].indexOf(parsed.filter) !== -1 ? parsed.filter : 'all';
@@ -1452,10 +1603,8 @@
         if (chosen) {
           var chosenText = '(' + chosen + ') ' + q.options[chosen];
           slotContent = escapeHtml(chosenText);
-          if (state.submitted) {
+          if (isQuestionGraded(q.id)) {
             slotClass += isChoiceCorrect(q.id, chosen) ? ' filled-correct' : ' filled-wrong';
-          } else if (state.lockedCorrect[q.id]) {
-            slotClass += ' filled-correct';
           } else {
             slotClass += ' filled';
           }
@@ -1473,6 +1622,24 @@
           if (state.answers[q.id]) count++;
         });
         return count;
+      }
+
+      function computeCheckedStats() {
+        var checkedTotal = 0;
+        var correct = 0;
+        var wrong = 0;
+        QUESTIONS.forEach(function (q) {
+          if (state.checked[q.id] || state.lockedCorrect[q.id]) {
+            checkedTotal++;
+            var pick = state.answers[q.id];
+            if (pick && isChoiceCorrect(q.id, pick)) {
+              correct++;
+            } else {
+              wrong++;
+            }
+          }
+        });
+        return { checkedTotal: checkedTotal, correct: correct, wrong: wrong };
       }
 
       function computeScore() {
@@ -1504,13 +1671,13 @@
         QUESTIONS.forEach(function (q) {
           var chosen = state.answers[q.id] || null;
           var correct = chosen ? isChoiceCorrect(q.id, chosen) : false;
-          var isLocked = Boolean(state.lockedCorrect[q.id] && !state.submitted);
+          var graded = isQuestionGraded(q.id);
 
           var cardClasses = ['q-card'];
           var statusClass = 'q-status-pill';
           var statusText = 'Chưa chọn';
 
-          if (state.submitted) {
+          if (graded) {
             if (correct) {
               cardClasses.push('graded-correct');
               statusClass += ' correct';
@@ -1521,21 +1688,17 @@
               statusText = chosen ? '✕ Sai (Bạn chọn ' + chosen + ')' : '✕ Sai (Chưa chọn)';
             }
 
-            if (state.filter === 'correct' && !correct) {
-              cardClasses.push('hidden-by-filter');
-            } else if (state.filter === 'wrong' && correct) {
-              cardClasses.push('hidden-by-filter');
+            if (state.submitted) {
+              if (state.filter === 'correct' && !correct) {
+                cardClasses.push('hidden-by-filter');
+              } else if (state.filter === 'wrong' && correct) {
+                cardClasses.push('hidden-by-filter');
+              }
             }
-          } else {
-            if (isLocked) {
-              cardClasses.push('graded-correct');
-              statusClass += ' locked-correct';
-              statusText = '✓ Đã đúng (' + chosen + ')';
-            } else if (chosen) {
-              cardClasses.push('answered');
-              statusClass += ' selected';
-              statusText = 'Đã chọn: (' + chosen + ')';
-            }
+          } else if (chosen) {
+            cardClasses.push('answered');
+            statusClass += ' selected';
+            statusText = 'Đã chọn: (' + chosen + ')';
           }
 
           if (cardClasses.indexOf('hidden-by-filter') === -1) {
@@ -1556,7 +1719,7 @@
             var isThisChosen = chosen === letter;
             var disabledAttr = '';
 
-            if (state.submitted) {
+            if (graded) {
               disabledAttr = ' disabled';
               if (isThisChosen) {
                 if (correct) {
@@ -1568,14 +1731,6 @@
                 }
               } else {
                 // Giữ nguyên trạng thái trung tính - tuyệt đối KHÔNG lộ đáp án đúng
-                optClasses.push('graded-neutral');
-              }
-            } else if (isLocked) {
-              disabledAttr = ' disabled';
-              if (isThisChosen) {
-                optClasses.push('user-correct');
-                tagText = '✓ Đúng';
-              } else {
                 optClasses.push('graded-neutral');
               }
             } else if (isThisChosen) {
@@ -1593,6 +1748,28 @@
           });
 
           html += '  </div>';
+
+          // Per-question Check Footer
+          html += '  <div class="q-footer">';
+          if (!graded) {
+            if (chosen) {
+              html += '    <span class="q-check-msg ready">Đã chọn (' + chosen + ') — kiểm tra kết quả ngay:</span>';
+              html += '    <button type="button" class="btn-check-one" data-check-qid="' + q.id + '">Kiểm tra đáp án</button>';
+            } else {
+              html += '    <span class="q-check-msg">Chọn 1 đáp án để kiểm tra Đúng / Sai</span>';
+              html += '    <button type="button" class="btn-check-one" disabled>Kiểm tra đáp án</button>';
+            }
+          } else if (correct) {
+            html += '    <span class="q-check-msg msg-correct">✓ Chính xác! Lựa chọn (' + chosen + ') là đáp án đúng.</span>';
+          } else {
+            var wrongDetail = chosen
+              ? '✕ Chưa đúng — Đáp án (' + chosen + ') bị sai (ẩn đáp án đúng).'
+              : '✕ Chưa chọn đáp án (ẩn đáp án đúng).';
+            html += '    <span class="q-check-msg msg-wrong">' + wrongDetail + '</span>';
+            html += '    <button type="button" class="btn-recheck-one" data-recheck-qid="' + q.id + '">↺ Chọn lại</button>';
+          }
+          html += '  </div>';
+
           html += '</article>';
         });
 
@@ -1604,10 +1781,11 @@
         var gridHtml = '';
         QUESTIONS.forEach(function (q) {
           var chosen = state.answers[q.id] || '';
+          var graded = isQuestionGraded(q.id);
           var cellClasses = ['q-grid-cell'];
           var subLabel = chosen ? '(' + chosen + ')' : '—';
 
-          if (state.submitted) {
+          if (graded) {
             if (chosen && isChoiceCorrect(q.id, chosen)) {
               cellClasses.push('cell-correct');
               subLabel = chosen + ' ✓';
@@ -1615,9 +1793,6 @@
               cellClasses.push('cell-wrong');
               subLabel = chosen ? chosen + ' ✕' : '✕';
             }
-          } else if (state.lockedCorrect[q.id]) {
-            cellClasses.push('cell-correct');
-            subLabel = chosen + ' ✓';
           } else if (chosen) {
             cellClasses.push('cell-selected');
           }
@@ -1638,6 +1813,16 @@
         headerProgressText.textContent = answered + '/' + total;
         bottomProgressText.textContent = answered + '/' + total;
         topProgressFill.style.width = pct + '%';
+
+        var checkedStats = computeCheckedStats();
+        if (!state.submitted && checkedStats.checkedTotal > 0) {
+          liveCheckBar.classList.add('visible');
+          liveCheckTitle.textContent = 'Đã kiểm tra: ' + checkedStats.checkedTotal + '/' + total + ' câu';
+          liveCheckOk.textContent = '✓ Đúng: ' + checkedStats.correct;
+          liveCheckErr.textContent = '✕ Sai: ' + checkedStats.wrong;
+        } else {
+          liveCheckBar.classList.remove('visible');
+        }
 
         if (state.submitted) {
           var stats = computeScore();
@@ -1736,6 +1921,11 @@
       }
 
       function submitQuizNow() {
+        QUESTIONS.forEach(function (q) {
+          if (state.answers[q.id]) {
+            state.checked[q.id] = true;
+          }
+        });
         state.submitted = true;
         state.lockedCorrect = {};
         state.filter = 'all';
@@ -1778,6 +1968,7 @@
 
       function startRetryWrong() {
         var newAnswers = {};
+        var newChecked = {};
         var newLocked = {};
         var firstWrongId = null;
 
@@ -1785,6 +1976,7 @@
           var pick = state.answers[q.id];
           if (pick && isChoiceCorrect(q.id, pick)) {
             newAnswers[q.id] = pick;
+            newChecked[q.id] = true;
             newLocked[q.id] = true;
           } else if (firstWrongId === null) {
             firstWrongId = q.id;
@@ -1792,6 +1984,7 @@
         });
 
         state.answers = newAnswers;
+        state.checked = newChecked;
         state.lockedCorrect = newLocked;
         state.submitted = false;
         state.filter = 'all';
@@ -1813,6 +2006,7 @@
               variant: 'danger',
               onClick: function () {
                 state.answers = {};
+                state.checked = {};
                 state.lockedCorrect = {};
                 state.submitted = false;
                 state.filter = 'all';
@@ -1830,14 +2024,49 @@
         );
       }
 
-      // Event Delegation: Option Click
+      // Event Delegation: Option Click + Per-Question Check / Recheck
       quizListEl.addEventListener('click', function (e) {
+        var checkBtn = e.target.closest('[data-check-qid]');
+        if (checkBtn) {
+          var checkId = Number(checkBtn.getAttribute('data-check-qid'));
+          if (checkId && state.answers[checkId] && !isQuestionGraded(checkId)) {
+            state.checked[checkId] = true;
+            saveState(true);
+            renderAll();
+          }
+          return;
+        }
+
+        var recheckBtn = e.target.closest('[data-recheck-qid]');
+        if (recheckBtn) {
+          var recheckId = Number(recheckBtn.getAttribute('data-recheck-qid'));
+          if (!recheckId) return;
+
+          if (state.submitted) {
+            // Giữ trạng thái đã chấm của tất cả các câu đã chọn khác, chỉ mở khóa câu cần chọn lại
+            QUESTIONS.forEach(function (q) {
+              if (q.id !== recheckId && state.answers[q.id]) {
+                state.checked[q.id] = true;
+              }
+            });
+            state.submitted = false;
+            state.filter = 'all';
+          }
+
+          delete state.checked[recheckId];
+          delete state.lockedCorrect[recheckId];
+          delete state.answers[recheckId];
+          saveState(true);
+          renderAll();
+          return;
+        }
+
         var btn = e.target.closest('.opt-btn');
         if (!btn || btn.disabled || state.submitted) return;
 
         var qId = Number(btn.getAttribute('data-qid'));
         var choice = btn.getAttribute('data-choice');
-        if (!qId || CHOICE_KEYS.indexOf(choice) === -1 || state.lockedCorrect[qId]) return;
+        if (!qId || CHOICE_KEYS.indexOf(choice) === -1 || isQuestionGraded(qId)) return;
 
         state.answers[qId] = choice;
         saveState(true);

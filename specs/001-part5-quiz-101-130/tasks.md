@@ -11,3 +11,4 @@
 ## Phase 3: Verification & GitHub Pages Deployment (US4)
 - [x] **T005**: Verify all 30 questions, answer hashes, `localStorage` reload survival, mobile viewport rendering, and blind-key grading behavior.
 - [x] **T006** [US4]: Create public GitHub repository, push static site with `.nojekyll`, enable GitHub Pages, and verify live deployment URL.
+- [x] **T007** [US3, US4]: Add per-question `Kiểm tra đáp án` / `Chọn lại` feature with `localStorage` persistence (still hiding correct answers on wrong choices), verify locally, and push update to GitHub Pages.
